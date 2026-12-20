@@ -1,45 +1,48 @@
 <div align="center">
 
-# Reco Presence
+# GTAVI Presence
 
 **Discord Rich Presence for Grand Theft Auto VI**
 
-Show your playtime, current mission and who you're playing as. When Jason and Lucia travel together, both names appear.
+Show your vehicle, area, story mission and playtime on Discord.
 
-[**Download RecoPresence.asi**](https://github.com/itreco/RecoPresence/releases/latest/download/RecoPresence.asi) &nbsp; · &nbsp; [Releases](https://github.com/itreco/RecoPresence/releases)
+[**Download GTAVIPresence.asi**](https://github.com/itreco/GTAVI-Presence/releases/latest/download/GTAVIPresence.asi) &nbsp; · &nbsp; [Releases](https://github.com/itreco/GTAVI-Presence/releases)
 
 </div>
 
 ---
 
+> **Grand Theft Auto VI**  
+> Driving a Sugoi | Ocean Beach  
+> Playing as Jason | With Lucia
+
 ### Install
 
-1. Close the game and copy `RecoPresence.asi` into the `mods` folder beside `vodka.exe`.
-2. Open Discord desktop and launch the game through VODKA.
+1. Close the game. If you're upgrading from Reco Presence, remove `RecoPresence.asi` first.
+2. Copy `GTAVIPresence.asi` into the `mods` folder beside `vodka.exe`.
+3. Open Discord desktop and launch the game through VODKA.
 
-Upgrading? Replace your existing `RecoPresence.asi`.
+**One file.** No ViceHook, Kerosene, VISE or configuration required.
 
-**One file.** No ViceHook, VISE or configuration needed. The plugin starts and stops with the game.
-
-**Compatibility** · Windows x64 · VODKA with native mods enabled · GTA VI build 1.0.2.1
+Windows x64 · VODKA with native mods enabled · GTA VI build 1.0.2.1
 
 <details>
-<summary>Troubleshooting and removal</summary>
+<summary>What appears on Discord?</summary>
 
-Mission titles can contain spoilers. When the game lists several possible missions, you may see a general status instead. Companion detection uses shared vehicles and nearby partners.
+On foot, the status shows your approximate area. In a vehicle it can also show the model and whether you're driving or riding along. Story missions take the first line when detected. Mission titles may reveal spoilers.
 
-If your status is hidden, check Discord’s **Activity Privacy** settings. Other game builds may not be detected.
+Area names are estimated from mapped landmarks. Borders and remote areas can be inaccurate. Only the area label is shared with Discord. Coordinates stay local.
 
-To uninstall, close the game and remove `RecoPresence.asi`.
+Check Activity Privacy in Discord if your status is hidden. To uninstall, close the game and remove `GTAVIPresence.asi`.
 
 </details>
 
 <details>
-<summary>Build from source</summary>
+<summary>Build and credits</summary>
 
-Run `src\build.cmd` in an x64 Native Tools Command Prompt with Visual Studio 2026 C++ Build Tools and the Windows SDK. It builds the plugin and runs local tests with simulated game data and Discord messages.
+Run `src\build.cmd` from an x64 Visual Studio 2026 C++ developer prompt with the Windows SDK installed. The build runs local game-state and Discord simulations.
 
-Story data and layout references from [ViceHook](https://github.com/ACDevkit/vicehook/tree/larp-support) ([MIT notice](VICEHOOK-LICENSE.txt)). Player field references from [vi-natives](https://github.com/ragetools/vi-natives).
+[Vehicle and map credits](DATA-CREDITS.txt) · [ViceHook story data and layout credits](VICEHOOK-LICENSE.txt) · [Native references](https://github.com/ragetools/vi-natives)
 
 </details>
 

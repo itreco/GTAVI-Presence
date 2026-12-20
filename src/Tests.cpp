@@ -1,5 +1,5 @@
 #define PRESENCE_TEST
-#include "Presence.cpp"
+#include "GTAVIPresence.cpp"
 #include <cassert>
 #include "StandaloneTests.h"
 #include <thread>
@@ -8,6 +8,25 @@ int main(){
     winrt::init_apartment();
     assert(!inGame());
     fixture::test();
+    assert(!travel::district({})&&!travel::district({1,1,1,2000,2000}));
+    assert(!travel::lookup(0));
+    for(const auto& m:travel::models)assert(travel::lookup(m.key)==&m);
+    for(auto pt:travel::points)assert(pt.area<std::size(travel::areas));
+    travel::Trip trip{travel::lookup(0x370be17e0b6b7ed5ull),travel::district({1941,1154,0,0,0}),travel::Seat::driver};
+    auto render=[](View v){
+        return JsonObject::Parse(winrt::to_hstring(activity(1,123,v))).GetNamedObject(L"args").GetNamedObject(L"activity");
+    };
+    auto driving=render(view(Scene::spotify,{0,story::Lead::jason,true},trip));
+    assert(driving.GetNamedString(L"details")==L"Driving a Sugoi | Ocean Beach");
+    assert(driving.GetNamedString(L"state")==L"Playing as Jason  |  With Lucia | Spotify");
+    auto ambrosia=travel::district({-2787,4520,0,0,0});
+    assert(ambrosia&&std::string_view(ambrosia->name)=="Ambrosia");
+    assert(render(view(Scene::foot,{},{nullptr,ambrosia})).GetNamedString(L"details")==L"On foot in Ambrosia");
+    assert(render(view(Scene::paused,{},trip)).GetNamedString(L"details")==L"Taking a break");
+    auto storyDrive=render(view(Scene::vehicle,{2,story::Lead::lucia,true},trip));
+    assert(storyDrive.GetNamedString(L"details")==L"Mission: Prologue");
+    assert(storyDrive.GetNamedString(L"state")==L"Playing as Lucia  |  With Jason | Sugoi | Ocean Beach");
+    puts("PASS: vehicle names, seats, area, invalid location, selected radio and mission priority");
     assert(story::read(0)==story::Info{});
     using story::Lead;
     story::Flow held{TRUE,FALSE,FALSE,2};
@@ -49,7 +68,7 @@ int main(){
     assert(observe.classify(6600,500,true,true,0)==Scene::paused);
     assert(observe.classify(7400,700,false,false,0)==Scene::foot);
     for(int scenario=0;scenario<4;++scenario){
-        auto name=LR"(\\.\pipe\reco-local-test-)"+std::to_wstring(GetCurrentProcessId());
+        auto name=LR"(\\.\pipe\gtavi-local-test-)"+std::to_wstring(GetCurrentProcessId());
         Handle server(CreateNamedPipeW(name.c_str(),PIPE_ACCESS_DUPLEX,PIPE_TYPE_BYTE|PIPE_REJECT_REMOTE_CLIENTS,1,8192,8192,1000,nullptr));
         assert(server.get()!=INVALID_HANDLE_VALUE);
         std::thread mock([&]{
@@ -74,15 +93,15 @@ int main(){
             assert(playing.GetNamedObject(L"assets").GetNamedString(L"large_image")==winrt::to_hstring(logo));
             assert(playing.GetNamedObject(L"timestamps").GetNamedNumber(L"start")==1700000000);
             if(scenario==3){
-                assert(send(server.get(),1,R"({"evt":"ERROR","nonce":"reco-1"})"));
+                assert(send(server.get(),1,R"({"evt":"ERROR","nonce":"gtavi-1"})"));
                 assert(receive(1).find("\"assets\"")==string::npos);
             }else{
-                assert(send(server.get(),1,R"({"cmd":"SET_ACTIVITY","evt":null,"nonce":"reco-1"})"));
+                assert(send(server.get(),1,R"({"cmd":"SET_ACTIVITY","evt":null,"nonce":"gtavi-1"})"));
                 auto update=JsonObject::Parse(winrt::to_hstring(receive(1))).GetNamedObject(L"args").GetNamedObject(L"activity");
                 assert(update.GetNamedString(L"details")==L"Listening to Spotify in the car");
                 assert(update.GetNamedObject(L"timestamps").GetNamedNumber(L"start")==1700000000);
             }
-            assert(send(server.get(),1,R"({"cmd":"SET_ACTIVITY","evt":null,"nonce":"reco-2"})"));
+            assert(send(server.get(),1,R"({"cmd":"SET_ACTIVITY","evt":null,"nonce":"gtavi-2"})"));
             assert(receive(1).find("\"activity\":null")!=string::npos);
         });
         Handle client(CreateFileW(name.c_str(),GENERIC_READ|GENERIC_WRITE,0,nullptr,OPEN_EXISTING,0,nullptr));

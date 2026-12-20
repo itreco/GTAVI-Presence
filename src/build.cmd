@@ -6,7 +6,7 @@ if errorlevel 1 exit /b 1
 if not exist ..\build mkdir ..\build
 rc /nologo /fo ..\build\Version.res Version.rc
 if errorlevel 1 exit /b 1
-cl /nologo /std:c++20 /O2 /EHsc /MT /W4 /LD Presence.cpp ..\build\Version.res /Fo:..\build\Presence.obj /Fe:..\RecoPresence.asi
+cl /nologo /std:c++20 /O2 /EHsc /MT /W4 /LD GTAVIPresence.cpp ..\build\Version.res /Fo:..\build\GTAVIPresence.obj /Fe:..\GTAVIPresence.asi
 if errorlevel 1 exit /b 1
 cl /nologo /std:c++20 /O2 /EHsc /MT /W4 Tests.cpp /Fo:..\build\Tests.obj /Fe:..\build\Tests.exe
 if errorlevel 1 exit /b 1

@@ -43,6 +43,26 @@ inline void test(){
     put(c+2048+0x10,32u);put(c+6144+0x10,32u);
     put(c+2048+0x898,x);put(c+6144+0x898,x);
     assert(players.snapshot().together);
+    {
+        auto car=x+0x18000,asset=car+0x200,models=car+0x400;
+        put(c+2048+0x898,car);put(car+0x20,asset);
+        put(asset+0x5c,3u);put(b+0x76d5cc0,models);put<BYTE>(models,8);
+        put(b+0x76d5c98,models+64);put(b+0x76d5ca0,8u);
+        put(models+64+24,models+128);put(models+128+0x60,0x370be17e0b6b7ed5ull);
+        auto desc=b+0xabbf3b0+2*0x238;
+        put(car+0x9c,0x40000u);put(desc+0x14,4u);put<BYTE>(desc+0x77,1);
+        put(desc+0x20,car+0x800);put(desc+0x30,car+0x900);
+        put(car+0x910,car+0x1000);put<Addr>(car+0x918,0x200);
+        put(me+0x70,PackedPosition{-6,12,0,60,13});
+        auto trip=travel::read(b,true);
+        assert(trip.area&&std::string_view(trip.area->name)=="Ocean Beach");
+        assert(travel::ride(trip)=="Driving a Sugoi");
+        put(car+0x1084,1u);
+        assert(travel::ride(travel::read(b,true))=="Riding in a Sugoi");
+        put<BYTE>(models,0);assert(!travel::read(b,true).vehicle);
+        assert(!travel::read(b,false).vehicle);
+        put(c+2048+0x898,x);put(me+0x70,PackedPosition{15,2,3,1,1});
+    }
     put(c+6144+0x898,Addr{});put<BYTE>(manager+0x13c,0);
     assert(!players.snapshot().together);
     put(banks+0x230,c+0x4000);put<Addr>(banks+0x238,128);
