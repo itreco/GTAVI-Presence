@@ -20,6 +20,15 @@ Show your vehicle, area, story mission and playtime on Discord.
   <img src="preview/driving.png" alt="Jason driving a Ganado (1970) in Key Lento with Spotify on" height="118">
 </p>
 
+<details>
+<summary>Mission preview (contains a mission title)</summary>
+
+<p align="center">
+  <img src="preview/mission.png" alt="Lucia on the Day Release mission in Key Lento">
+</p>
+
+</details>
+
 ### Install
 
 1. Close the game. If you're upgrading from Reco Presence, remove `RecoPresence.asi` first.
