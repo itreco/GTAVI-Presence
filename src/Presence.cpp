@@ -8,6 +8,7 @@
 #include <ctime>
 #include <cstdio>
 #include <memory>
+#include "Story.h"
 #pragma comment(lib,"windowsapp.lib")
 
 namespace presence {
@@ -100,12 +101,25 @@ struct Observer {
         return classify(GetTickCount64(),clock,vehicle!=0,on==1&&current!=0,station);
     }
 };
-string activity(DWORD pid,long long start,Scene scene=Scene::playing,bool artwork=true,unsigned seq=0) {
+struct View {
+    Scene scene=Scene::playing;
+    story::Info info{};
+    bool operator==(const View&) const=default;
+};
+View view(Scene scene,story::Info info){
+    if(scene==Scene::loading)info={};
+    if(scene==Scene::paused)info.mission=0;
+    else if(info.mission)scene=Scene::playing;
+    return {scene,info};
+}
+string activity(DWORD pid,long long start,View current,bool artwork=true,unsigned seq=0) {
     string extra=artwork ? string(R"(,"assets":{"large_image":")")+logo+
         R"(","large_text":"Grand Theft Auto VI"})" : "";
+    auto state=story::state(current.info);
+    if(!state.empty())extra+=",\"state\":\""+state+"\"";
     return R"({"cmd":"SET_ACTIVITY","args":{"pid":)"+std::to_string(pid)
         +R"(,"activity":{"type":0,"name":"Grand Theft Auto VI","details":")"
-        +description(scene)+"\""+extra+R"(,"timestamps":{"start":)"
+        +story::title(current.info,description(current.scene))+"\""+extra+R"(,"timestamps":{"start":)"
         +std::to_string(start)+R"(}}},"nonce":"reco-)"+std::to_string(seq)+R"("})";
 }
 enum class Result { disconnected, rejected, closed };
@@ -116,7 +130,7 @@ Result session(HANDLE h,long long start,Running running,Status status,Source sou
     bool announced=false,accepted=false;
     bool artwork=true;
     unsigned seq=0;
-    Scene sent=Scene::playing,pending=Scene::playing;
+    View sent{},pending{};
     ULONGLONG nextSample=0,changed=0,lastSent=0;
     auto deadline=GetTickCount64()+15000;
     auto publish=[&]{
@@ -130,7 +144,7 @@ Result session(HANDLE h,long long start,Running running,Status status,Source sou
         if(!accepted && now>=deadline)return Result::disconnected;
         if(now>=nextSample){
             nextSample=now+750;
-            auto s=source();
+            auto s=view(source(),story::read(reinterpret_cast<uintptr_t>(GetModuleHandleW(image))));
             if(s!=pending){pending=s;changed=now;}
             if(accepted&&pending!=sent&&now-changed>=1500&&now-lastSent>=5000)
                 if(!publish())return Result::disconnected;
@@ -214,4 +228,5 @@ BOOL WINAPI DllMain(HINSTANCE dll,DWORD reason,void*) {
     return TRUE;
 }
 #endif
+
 

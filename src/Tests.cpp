@@ -1,11 +1,44 @@
 #define PRESENCE_TEST
 #include "Presence.cpp"
 #include <cassert>
+#include "StandaloneTests.h"
 #include <thread>
 using namespace presence;
 int main(){
     winrt::init_apartment();
     assert(!inGame());
+    fixture::test();
+    assert(story::read(0)==story::Info{});
+    using story::Lead;
+    story::Flow held{TRUE,FALSE,FALSE,2};
+    uint32_t nodes[]={0x8584206e,0x12345678};
+    auto chosen=story::selectMission(held,nodes,2);
+    assert(chosen>=2);
+    auto mission=view(Scene::vehicle,{chosen,Lead::jason,true});
+    auto a=JsonObject::Parse(winrt::to_hstring(activity(10,123,mission))).GetNamedObject(L"args").GetNamedObject(L"activity");
+    assert(a.GetNamedString(L"details")==L"Mission: Gone Fishing");
+    assert(a.GetNamedString(L"state")==L"Playing as Jason  |  With Lucia");
+    assert(a.GetNamedObject(L"timestamps").GetNamedNumber(L"start")==123);
+    assert(story::state({0,Lead::lucia,true})=="Playing as Lucia  |  With Jason");
+    assert(story::state({0,Lead::jason,false})=="Playing as Jason");
+    assert(story::state({0,Lead::unknown,true}).empty());
+    assert(view(Scene::paused,mission.info).info.mission==0);
+    assert(view(Scene::loading,mission.info).info==story::Info{});
+    assert(view(Scene::foot,mission.info)==mission);
+    assert(story::selectMission({1,1,0,2},nodes,2)==0);
+    assert(story::selectMission({1,0,1,2},nodes,2)==0);
+    nodes[1]=0x286e9662;
+    assert(story::selectMission(held,nodes,2)==1);
+    assert(story::title({1},"")=="Playing a Story Mission");
+    assert(story::accompanying(true,false,false,4000));
+    assert(!story::accompanying(false,false,false,1));
+    assert(!story::accompanying(false,false,true,2000));
+    assert(story::accompanying(false,true,false,400));
+    for(uint16_t i=0;i<std::size(story::entries);++i){
+        if(*story::entries[i].name)
+            JsonObject::Parse(winrt::to_hstring(activity(10,123,{Scene::playing,{uint16_t(i+2),Lead::lucia,false}})));
+    }
+    puts("PASS: story titles, ambiguous nodes, free roam, lead, partner, missing game image");
     assert(session(nullptr,1,[]{return false;},[](bool){assert(false);})==Result::closed);
     Observer observe;
     assert(observe.classify(1,0,false,false,0)==Scene::loading);
@@ -62,4 +95,6 @@ int main(){
     }
     puts("PASS: launch gate, ID, handshake, ping, PID, timer, activity changes, logo, title, fallback, exit, rejection, disconnect");
 }
+
+
 
