@@ -12,9 +12,13 @@ Show your vehicle, area, story mission and playtime on Discord.
 
 ---
 
-> **Grand Theft Auto VI**  
-> Driving a Sugoi | Ocean Beach  
-> Playing as Jason | With Lucia
+### Preview
+
+<p align="center">
+  <img src="preview/on-foot.png" alt="Jason on foot in Key Lento" height="118">
+  &nbsp;
+  <img src="preview/driving.png" alt="Jason driving a Ganado (1970) in Key Lento with Spotify on" height="118">
+</p>
 
 ### Install
 
