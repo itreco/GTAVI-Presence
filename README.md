@@ -4,58 +4,52 @@
 
 **Discord Rich Presence for Grand Theft Auto VI**
 
-Show your vehicle, area, story mission and playtime on Discord.
-
-[**Download GTAVIPresence.asi**](https://github.com/itreco/GTAVI-Presence/releases/latest/download/GTAVIPresence.asi) &nbsp; · &nbsp; [Releases](https://github.com/itreco/GTAVI-Presence/releases)
+[**Download V2**](https://github.com/itreco/GTAVI-Presence/releases/latest/download/GTAVIPresence.asi) · [Release notes](https://github.com/itreco/GTAVI-Presence/releases/latest)
 
 </div>
 
----
+Show what you’re doing in Grand Theft Auto VI on Discord. V2 adds character portraits, venue labels and wanted stars. Your vehicle, location and current character appear when there’s room.
 
-### Preview
-
-<p align="center">
-  <img src="preview/on-foot.png" alt="Jason on foot in Key Lento" height="118">
-  &nbsp;
-  <img src="preview/driving.png" alt="Jason driving a Ganado (1970) in Key Lento with Spotify on" height="118">
-</p>
-
-<details>
-<summary>Mission preview (contains a mission title)</summary>
-
-<p align="center">
-  <img src="preview/mission.png" alt="Lucia on the Day Release mission in Key Lento">
-</p>
-
-</details>
+![Example Discord cards for Jason at the shooting range and Lucia flying over Vice City](preview/v2.png)
 
 ### Install
 
-1. Close the game. If you're upgrading from Reco Presence, remove `RecoPresence.asi` first.
-2. Copy `GTAVIPresence.asi` into the `mods` folder beside `vodka.exe`.
-3. Open Discord desktop and launch the game through VODKA.
+1. Close the game. Remove `RecoPresence.asi` if you still have it.
+2. Copy **GTAVIPresence.asi** into the `mods` folder beside `vodka.exe`, replacing the previous version.
+3. Open Discord desktop and launch the game with native mods enabled.
 
-**One file.** No ViceHook, Kerosene, VISE or configuration required.
+Windows x64 · VODKA · GTA VI build 1.0.2.1<br>
+No ViceHook, VISE, Kerosene or configuration file required.
 
-Windows x64 · VODKA with native mods enabled · GTA VI build 1.0.2.1
+### Activity examples
+
+| Activity | Second line |
+| :--- | :--- |
+| Shooting Range \| Target Practice | Vice City \| Playing as Jason |
+| Aviation \| Flying over Vice City | Maverick \| Playing as Lucia |
+| Gym \| Working Out | Tequesta \| Playing as Jason |
+| Bar \| Playing Pool | Salton \| Playing as Lucia |
+| Mini Golf \| Playing a Round | Gatorland \| Playing as Jason |
+| Competing in a Street Race | Sugoi \| Balsero |
+| Boating \| Cruising the Coast | Dinghy \| Ocean Beach |
+| Police Pursuit with Lucia ☆☆☆ | Sugoi \| Ocean Beach |
+| Robbing a Store ☆☆ | Tequesta \| With Jason |
 
 <details>
-<summary>What appears on Discord?</summary>
+<summary>Visibility and accuracy</summary>
 
-On foot, the status shows your approximate area. In a vehicle it can also show the model and whether you're driving or riding along. Story missions take the first line when detected. Mission titles may reveal spoilers.
+Discord can show chapter and mission titles, which may reveal spoilers. Area names are approximate. Some activities or robberies can be missed, particularly during transitions. Wanted stars can remain visible while police are searching.
 
-Area names are estimated from mapped landmarks. Borders and remote areas can be inaccurate. Only the area label is shared with Discord. Coordinates stay local.
-
-Check Activity Privacy in Discord if your status is hidden. To uninstall, close the game and remove `GTAVIPresence.asi`.
+If nothing appears, check Activity Privacy in Discord. To uninstall, close the game and remove `GTAVIPresence.asi`.
 
 </details>
 
 <details>
 <summary>Build and credits</summary>
 
-Run `src\build.cmd` from an x64 Visual Studio 2026 C++ developer prompt with the Windows SDK installed. The build runs local game-state and Discord simulations.
+Run `src\build.cmd` with Visual Studio 2026 C++ Build Tools and the Windows SDK installed. The build runs local game-state and Discord simulations.
 
-[Vehicle and map credits](DATA-CREDITS.txt) · [ViceHook story data and layout credits](VICEHOOK-LICENSE.txt) · [Native references](https://github.com/ragetools/vi-natives)
+[Data credits](DATA-CREDITS.txt) · [ViceHook credits](VICEHOOK-LICENSE.txt) · [Native references](https://github.com/ragetools/vi-natives)
 
 </details>
 
@@ -63,4 +57,4 @@ Run `src\build.cmd` from an x64 Visual Studio 2026 C++ developer prompt with the
 
 **Created by Reco** · More updates coming soon
 
-<sub>Unofficial fan project. The VI logo belongs to Rockstar Games.</sub>
+<sub>Unofficial fan project. Grand Theft Auto VI and its artwork belong to Rockstar Games.</sub>

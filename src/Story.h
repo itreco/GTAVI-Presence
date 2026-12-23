@@ -10,7 +10,7 @@
 // Read-only local game data for Xbox 1.0.2.1.
 namespace story {
 using Cell = uint64_t;
-struct Entry { uint32_t node; const char* name; };
+struct Entry { uint32_t node; const char* name; bool requireScript=false; unsigned chapter=0; };
 inline constexpr Entry entries[] = {
 #include "Stories.inc"
 };
@@ -26,10 +26,11 @@ struct Info {
     bool operator==(const Info&) const = default;
 };
 static_assert(sizeof(Info)==4);
-inline std::string state(Info info){
+inline std::string state(Info info,const std::string& stars={}){
     if(info.lead==Lead::unknown)return {};
     bool male=info.lead==Lead::jason;
     std::string line=male?"Playing as Jason":"Playing as Lucia";
+    if(!stars.empty())line+=" "+stars;
     if(info.together)line+=male?"  |  With Lucia":"  |  With Jason";
     return line;
 }
@@ -46,7 +47,7 @@ inline uint16_t selectMission(Flow flow,const uint32_t* nodes,int count){
     for(int n=0;n<count;++n){
         for(uint16_t i=0;i<std::size(entries);++i){
             if(nodes[n]!=entries[i].node)continue;
-            if(!*entries[i].name)return 1;
+            if(!*entries[i].name || entries[i].requireScript)return 1;
             if(pick && std::string_view(entries[pick-2].name)!=entries[i].name)return 1;
             pick=uint16_t(i+2);
             break;

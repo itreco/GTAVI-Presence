@@ -7,7 +7,7 @@ struct Model {uint64_t key;const char* title;Kind kind;};
 constexpr Model models[]={
 #include "Vehicles.inc"
 };
-struct Area {const char* name;bool broad;};
+struct Area {const char* name;bool broad;const char* locality=nullptr;};
 constexpr Area areas[]={
 #include "Areas.inc"
 };

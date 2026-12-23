@@ -28,3 +28,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Script names and computed identifiers from https://kerosene.gg/research-db/scripts.json
+Chapter 1-5 associations inferred from story codes, script names and mission descriptions.
+Reference: https://gtadb.gg/missions/ and https://gtadb.gg/missions/game-files/
+
+Mission chapters use the credited story list. Vice Beach and Vice City
+districts are grouped under Vice City for the activity line.
+Discord artwork supplied by Reco. Grand Theft Auto VI and its artwork
+belong to Rockstar Games. Unofficial fan project.

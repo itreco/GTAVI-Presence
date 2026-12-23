@@ -10,6 +10,8 @@
 #include <memory>
 #include "Story.h"
 #include "Travel.h"
+#include "Police.h"
+#include "Activities.h"
 #pragma comment(lib,"windowsapp.lib")
 
 namespace presence {
@@ -45,16 +47,16 @@ bool readAll(HANDLE h,void* data,DWORD len) {
     }
     return true;
 }
-enum class Scene { loading, paused, foot, vehicle, radio, spotify, playing };
-constexpr auto logo="https://www.rockstargames.com/VI/_next/static/media/logo_vi.13u0vs8.9roug.png";
+enum class Scene { loading, paused, foot, vehicle, playing };
+constexpr auto logo="https://raw.githubusercontent.com/itreco/GTAVI-Presence/fc51e06ced37a7151d0ac71951d7577f34394f10/art/cover.png";
+constexpr auto jasonBadge="https://raw.githubusercontent.com/itreco/GTAVI-Presence/fc51e06ced37a7151d0ac71951d7577f34394f10/art/jason.png";
+constexpr auto luciaBadge="https://raw.githubusercontent.com/itreco/GTAVI-Presence/fc51e06ced37a7151d0ac71951d7577f34394f10/art/lucia.png";
 const char* description(Scene s) {
     switch(s){
         case Scene::loading:return "Loading into Leonida";
-        case Scene::paused:return "Taking a break";
-        case Scene::foot:return "Exploring Leonida on foot";
-        case Scene::vehicle:return "In a vehicle";
-        case Scene::radio:return "Tuned in to the radio";
-        case Scene::spotify:return "Listening to Spotify in the car";
+        case Scene::paused:return "Taking a Break";
+        case Scene::foot:return "Exploring Leonida";
+        case Scene::vehicle:return "Cruising through Leonida";
         default:return "Playing on PC";
     }
 }
@@ -68,7 +70,7 @@ struct Observer {
     DWORD previous{};
     ULONGLONG lastChange{};
     bool started=false;
-    Scene classify(ULONGLONG now,DWORD clock,bool vehicle,bool radio,DWORD station){
+    Scene classify(ULONGLONG now,DWORD clock,bool vehicle){
         if(!lastChange||previous!=clock){
             started=lastChange!=0;
             lastChange=now;
@@ -77,15 +79,13 @@ struct Observer {
         if(!started)return Scene::loading;
         if(now-lastChange>=3000)return Scene::paused;
         if(!vehicle)return Scene::foot;
-        if(!radio)return Scene::vehicle;
-        return station==0xf60cf1ea ? Scene::spotify : Scene::radio;
+        return Scene::vehicle;
     }
     Scene operator()(){
         const auto base=reinterpret_cast<uintptr_t>(GetModuleHandleW(image));
         if(!base)return Scene::playing;
-        uintptr_t manager{},table{},vehicle{},current{},asset{};
-        DWORD clock{},station{},wheel{};
-        BYTE on{};
+        uintptr_t manager{},table{},vehicle{};
+        DWORD clock{},wheel{};
         if(!sample(base+0xab5cdf8,manager)||!manager||
            !sample(manager,table)||table!=base+0x61da110||
            !sample(manager+0x964,wheel)||!wheel||wheel>256)
@@ -95,50 +95,135 @@ struct Observer {
         constexpr BYTE expected[]={0x8b,0x05,0x4a,0xc0,0x5c,0x0a,0xc3};
         if(!sample(base+0x5f2ef0,code)||memcmp(code,expected,sizeof code)||
            !sample(base+0x5f2ef0+6+0xa5cc04a,clock)||
-           !sample(manager+0xf90,vehicle)||!sample(manager+0x1000,on))
+           !sample(manager+0xf90,vehicle))
             return Scene::playing;
-        if(vehicle && on==1 && sample(manager+0xf60,current) && current &&
-           sample(current+0x360,asset) && asset)sample(asset+8,station);
-        return classify(GetTickCount64(),clock,vehicle!=0,on==1&&current!=0,station);
+        return classify(GetTickCount64(),clock,vehicle!=0);
     }
 };
 struct View {
     Scene scene=Scene::playing;
     story::Info info{};
     travel::Trip trip{};
+    unsigned stars{};
+    leisure::Action action{};
+    const leisure::Layout* layout{};
     bool operator==(const View&) const=default;
 };
-View view(Scene scene,story::Info info,travel::Trip trip={}){
+View view(Scene scene,story::Info info,travel::Trip trip={},police::Status law={},leisure::Action action={},const leisure::Layout* layout=nullptr){
     if(scene==Scene::loading)info={};
-    if(scene==Scene::loading||scene==Scene::paused)trip={};
-    if(scene==Scene::paused)info.mission=0;
-    else if(info.mission&&scene!=Scene::spotify&&scene!=Scene::radio)scene=Scene::playing;
-    return {scene,info,trip};
+    if(scene==Scene::loading)trip={};
+    if(scene==Scene::paused){info.mission=0;trip={nullptr,trip.area};}
+    if(scene==Scene::paused||scene==Scene::loading)action={};
+    // Activities can hold the same story runner as a mission. Give the
+    // current activity priority over that runner's available map nodes.
+    else if(action!=leisure::Action::none)info.mission=0;
+
+    if(layout&&!((action==leisure::Action::range&&layout->flag==leisure::range)||
+                 (action==leisure::Action::golf&&layout->flag==leisure::golf)||
+                 (action==leisure::Action::race&&layout->flag==leisure::race)))layout=nullptr;
+    if(scene==Scene::loading||scene==Scene::paused||!law.stars||law.stars>6)law={};
+    // Only the star count affects Discord. Pursuit transitions stay local.
+    return {scene,info,trip,law.stars,action,layout};
 }
 string activity(DWORD pid,long long start,View current,bool artwork=true,unsigned seq=0) {
-    string extra=artwork ? string(R"(,"assets":{"large_image":")")+logo+
-        R"(","large_text":"Grand Theft Auto VI"})" : "";
-    auto state=story::state(current.info);
-    auto details=story::title(current.info,description(current.scene));
-    auto append=[](string& line,const string& label){
-        if(label.empty())return;
-        if(!line.empty())line+=" | ";
-        line+=label;
-    };
-    auto t=current.trip;
-    if(current.info.mission){
-        if(t.vehicle)append(state,t.vehicle->title);
-        if(t.area)append(state,t.area->name);
-    }else if(t.vehicle){
-        details=travel::ride(t);
-        if(t.area)append(details,t.area->name);
-    }else if(t.area){
-        if(current.scene==Scene::foot)details=string("On foot in ")+t.area->name;
-        else append(details,t.area->name);
+    string extra;
+    if(artwork){
+        extra=string(R"(,"assets":{"large_image":")")+logo+
+            R"(","large_text":"Grand Theft Auto VI")";
+        // The badge always shows the playable character.
+        if(current.info.lead!=story::Lead::unknown){
+            const bool jason=current.info.lead==story::Lead::jason;
+            const bool both=current.info.together;
+            const char* photo=jason?jasonBadge:luciaBadge;
+            const char* label=jason ? (both ? "Jason with Lucia" : "Jason Duval") :
+                (both ? "Lucia with Jason" : "Lucia Caminos");
+            extra+=R"(,"small_image":")";
+            extra+=photo;
+            extra+=R"(","small_text":")";
+            extra+=label;
+            extra+='"';
+        }
+        extra+='}';
     }
-    if(current.info.mission||t.vehicle){
-        if(current.scene==Scene::spotify)append(state,"Spotify");
-        else if(current.scene==Scene::radio)append(state,"Radio");
+    auto t=current.trip;
+    string state=t.area?t.area->name:"";
+    if(t.vehicle){
+        string model=t.vehicle->title;
+        // Omit only trailing four-digit model years.
+        if(model.size()>7 && model.compare(model.size()-7,2," (")==0 &&
+           model.back()==')' && model.find_first_not_of("0123456789",model.size()-5)==model.size()-1)
+            model.resize(model.size()-7);
+        state=state.empty()?model:model+" | "+state;
+    }
+    if(current.scene==Scene::foot&&!t.vehicle&&current.action==leisure::Action::none){
+        state=state.empty()?"On Foot":"On Foot | "+state;
+    }
+
+    using leisure::Action;
+    string details=description(current.scene);
+    const char* locality=t.area&&t.area->locality?t.area->locality:"Leonida";
+    if(current.scene==Scene::foot)details=string("Exploring ")+locality;
+    if(current.scene==Scene::vehicle)details=string("Cruising through ")+locality;
+    if(current.action==Action::robbery){
+        details=leisure::name(current.action);
+        state=t.area?t.area->name:"";
+        if(current.info.together&&current.info.lead!=story::Lead::unknown){
+            if(!state.empty())state+=" | ";
+            state+=current.info.lead==story::Lead::jason?"With Lucia":"With Jason";
+        }
+    }
+    else if(current.action==Action::range){
+        details=string("Shooting Range | ")+(current.layout?current.layout->label:"Target Practice");
+        state=current.layout?current.layout->place:(t.area?locality:"");
+    }else if(current.action==Action::golf){
+        details=leisure::name(current.action);
+        if(current.layout)state=current.layout->place;
+    }else if(current.action==Action::race){
+        details=current.layout?current.layout->label:"Racing";
+        if(details=="Racing"||details=="Street Race")details="Competing in a Street Race";
+    }
+    else if(current.info.mission){
+        auto id=current.info.mission;
+        details="Story Mission";
+        if(id>=2&&size_t(id-2)<std::size(story::entries)){
+            const auto& entry=story::entries[id-2];
+            if(entry.chapter)details="Chapter "+std::to_string(entry.chapter)+" | "+
+                (*entry.name?entry.name:"Story Mission");
+        }
+    }
+    else if(current.action!=Action::none)details=leisure::name(current.action);
+    else if(current.scene==Scene::vehicle){
+        if(current.info.together&&current.info.lead!=story::Lead::unknown)
+            details=current.info.lead==story::Lead::jason?"Cruising with Lucia":"Cruising with Jason";
+        else if(t.vehicle&&t.vehicle->kind==travel::Kind::air)details=string("Aviation | Flying over ")+locality;
+        else if(t.vehicle&&t.vehicle->kind==travel::Kind::boat)details="Boating | Cruising the Coast";
+    }
+    if(current.info.together&&current.info.lead!=story::Lead::unknown){
+        const char* partner=current.info.lead==story::Lead::jason?"Lucia":"Jason";
+        if(!current.stars&&!current.info.mission&&current.action==Action::none&&current.scene==Scene::foot)details=string("Exploring with ")+partner;
+    }
+    if(current.stars){
+        if(current.action==Action::none&&!current.info.mission){
+            details="Police Pursuit";
+            if(current.info.together&&current.info.lead!=story::Lead::unknown)
+                details+=current.info.lead==story::Lead::jason?" with Lucia":" with Jason";
+        }
+        details+=" "+police::stars(current.stars);
+    }
+    // Do not repeat a city in both rows. Aircraft always keep the model
+    // and pilot together when the destination is already in the flight line.
+    if(details.starts_with("Aviation | ")||
+       (t.area&&details.ends_with(string(" ")+t.area->name)&&state.ends_with(string(" | ")+t.area->name))){
+        const auto split=state.find(" | ");
+        if(split!=string::npos)state.resize(split);
+    }
+    // Discord clients have different widths. Keep existing context on long
+    // lines and use the badge tooltip when there is no room for the lead.
+    if(current.info.lead!=story::Lead::unknown&&current.scene!=Scene::loading&&
+       !(current.action==Action::robbery&&current.info.together)){
+        const char* player=current.info.lead==story::Lead::jason?"Playing as Jason":"Playing as Lucia";
+        string candidate=state.empty()?string(player):state+" | "+player;
+        if(candidate.size()<=31)state=candidate;
     }
     if(!state.empty())extra+=",\"state\":\""+state+"\"";
     return R"({"cmd":"SET_ACTIVITY","args":{"pid":)"+std::to_string(pid)
@@ -155,6 +240,7 @@ Result session(HANDLE h,long long start,Running running,Status status,Source sou
     bool artwork=true;
     unsigned seq=0;
     View sent{},pending{};
+    leisure::Tracker tracker;
     ULONGLONG nextSample=0,changed=0,lastSent=0;
     auto deadline=GetTickCount64()+15000;
     auto publish=[&]{
@@ -170,8 +256,21 @@ Result session(HANDLE h,long long start,Running running,Status status,Source sou
             nextSample=now+750;
             auto base=reinterpret_cast<uintptr_t>(GetModuleHandleW(image));
             auto scene=source();
-            auto s=view(scene,story::read(base),travel::read(base,
-                scene==Scene::vehicle||scene==Scene::radio||scene==Scene::spotify));
+            auto info=story::read(base);
+            const leisure::Layout* layout=nullptr;
+            police::Status law{};
+            leisure::Action action{};
+            if(scene!=Scene::loading&&scene!=Scene::paused&&info.lead!=story::Lead::unknown){
+                story::Players player{base};
+                auto me=story::ptr(base+0xab56e38);
+                law=police::read(player,me);
+                const auto site=police::site(player,me);
+                const auto sample=leisure::inspect(base);
+                const auto flags=sample.flags;
+                layout=sample.layout;
+                action=tracker.sample(flags,site,scene==Scene::vehicle);
+            }else if(scene!=Scene::paused){tracker={};}
+            auto s=view(scene,info,travel::read(base,scene==Scene::vehicle),law,action,layout);
             if(s!=pending){pending=s;changed=now;}
             if(accepted&&pending!=sent&&now-changed>=1500&&now-lastSent>=5000)
                 if(!publish())return Result::disconnected;
