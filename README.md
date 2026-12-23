@@ -12,6 +12,8 @@ Show what you’re doing in Grand Theft Auto VI on Discord. V2 adds character po
 
 ![Example Discord cards for Jason at the shooting range and Lucia flying over Vice City](preview/v2.png)
 
+![Store robbery and police pursuit with wanted stars](preview/robbery-pursuit.png)
+
 ### Install
 
 1. Close the game. Remove `RecoPresence.asi` if you still have it.
