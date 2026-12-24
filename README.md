@@ -4,11 +4,11 @@
 
 **Discord Rich Presence for Grand Theft Auto VI**
 
-[**Download V2**](https://github.com/itreco/GTAVI-Presence/releases/latest/download/GTAVIPresence.asi) · [Release notes](https://github.com/itreco/GTAVI-Presence/releases/latest)
+[**Download V2**](https://github.com/itreco/GTAVI-Presence/releases/latest/download/GTAVIPresenceNI.asi) · [Release notes](https://github.com/itreco/GTAVI-Presence/releases/latest)
 
 </div>
 
-Show what you’re doing in Grand Theft Auto VI on Discord. V2 adds character portraits, venue labels and wanted stars. Your vehicle, location and current character appear when there’s room.
+Show what you’re doing in Grand Theft Auto VI on Discord. V2 shows your activity, location and wanted stars. The previews show the version without character portraits.
 
 ![Example Discord cards for Jason at the shooting range and Lucia flying over Vice City](preview/v2.png)
 
@@ -17,7 +17,7 @@ Show what you’re doing in Grand Theft Auto VI on Discord. V2 adds character po
 ### Install
 
 1. Close the game. Remove `RecoPresence.asi` if you still have it.
-2. Copy **GTAVIPresence.asi** into the `mods` folder beside `vodka.exe`, replacing the previous version.
+2. Choose **one** file. Use **GTAVIPresenceNI.asi** for the look shown above or **GTAVIPresence.asi** for character portraits. Keep only one version in the `mods` folder beside `vodka.exe`.
 3. Open Discord desktop and launch the game with native mods enabled.
 
 Windows x64 · VODKA · GTA VI build 1.0.2.1<br>

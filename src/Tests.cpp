@@ -22,22 +22,16 @@ int main(){
         story::Info me{0,story::Lead::jason,false};
         auto solo=render(view(Scene::foot,me));
         assert(solo.GetNamedString(L"state")==L"On Foot | Playing as Jason");
-        assert(solo.GetNamedObject(L"assets").GetNamedString(L"small_text")==L"Jason Duval");
         assert(!render(view(Scene::loading,me)).GetNamedObject(L"assets").HasKey(L"small_image"));
         assert(activity(1,123,view(Scene::playing,me),false).find("Playing as Jason")!=string::npos);
         auto lucia=render(view(Scene::foot,{0,story::Lead::lucia,false}));
-        assert(lucia.GetNamedObject(L"assets").GetNamedString(L"small_image")==winrt::to_hstring(luciaBadge));
-        assert(driving.GetNamedObject(L"assets").GetNamedString(L"small_text")==L"Jason with Lucia");
         auto chase=render(view(Scene::vehicle,me,trip,{3,true}));
         assert(chase.GetNamedString(L"state")==L"Sugoi | Ocean Beach");
         assert(chase.GetNamedString(L"details")==L"Police Pursuit \u2606\u2606\u2606");
         assert(view(Scene::vehicle,me,trip,{3,true})==view(Scene::vehicle,me,trip,{3,false}));
         auto pair=render(view(Scene::vehicle,{0,story::Lead::lucia,true},trip,{1,true}));
-        assert(pair.GetNamedObject(L"assets").GetNamedString(L"small_text")==L"Lucia with Jason");
         assert(render(view(Scene::vehicle,me,trip,{3,false})).GetNamedString(L"state")==chase.GetNamedString(L"state"));
         assert(pair.GetNamedString(L"details")==L"Police Pursuit with Jason \u2606");
-        assert(pair.GetNamedObject(L"assets").GetNamedString(L"small_image")==lucia.GetNamedObject(L"assets").GetNamedString(L"small_image"));
-        assert(driving.GetNamedObject(L"assets").GetNamedString(L"small_image")==solo.GetNamedObject(L"assets").GetNamedString(L"small_image"));
         assert(render(view(Scene::foot,{0,story::Lead::jason,true})).GetNamedString(L"details")==L"Exploring with Lucia");
         assert(render(view(Scene::foot,{0,story::Lead::jason,true},{},{3})).GetNamedString(L"details")==L"Police Pursuit with Lucia \u2606\u2606\u2606");
         assert(render(view(Scene::foot,{0,story::Lead::jason,true},{},{},leisure::Action::pool)).GetNamedString(L"details")==L"Bar | Playing Pool");
@@ -208,8 +202,6 @@ int main(){
             auto rangeCard=render(view(Scene::foot,who,{nullptr,trip.area},{},leisure::Action::range));
             assert(rangeCard.GetNamedString(L"details")==L"Shooting Range | Target Practice");
             assert(rangeCard.GetNamedString(L"state")==winrt::to_hstring(string("Vice City | Playing as ")+player));
-            auto badge=flying.GetNamedObject(L"assets").GetNamedString(L"small_image");
-            assert(badge==winrt::to_hstring(lead==story::Lead::jason?jasonBadge:luciaBadge));
         }
         puts("PASS: V2 artwork, player labels, flight and range layouts");
     }

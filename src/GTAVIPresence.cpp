@@ -48,9 +48,7 @@ bool readAll(HANDLE h,void* data,DWORD len) {
     return true;
 }
 enum class Scene { loading, paused, foot, vehicle, playing };
-constexpr auto logo="https://raw.githubusercontent.com/itreco/GTAVI-Presence/fc51e06ced37a7151d0ac71951d7577f34394f10/art/cover.png";
-constexpr auto jasonBadge="https://raw.githubusercontent.com/itreco/GTAVI-Presence/fc51e06ced37a7151d0ac71951d7577f34394f10/art/jason.png";
-constexpr auto luciaBadge="https://raw.githubusercontent.com/itreco/GTAVI-Presence/fc51e06ced37a7151d0ac71951d7577f34394f10/art/lucia.png";
+constexpr auto logo="https://raw.githubusercontent.com/itreco/GTAVI-Presence/main/art/maxresdefault.png";
 const char* description(Scene s) {
     switch(s){
         case Scene::loading:return "Loading into Leonida";
@@ -130,19 +128,6 @@ string activity(DWORD pid,long long start,View current,bool artwork=true,unsigne
     if(artwork){
         extra=string(R"(,"assets":{"large_image":")")+logo+
             R"(","large_text":"Grand Theft Auto VI")";
-        // The badge always shows the playable character.
-        if(current.info.lead!=story::Lead::unknown){
-            const bool jason=current.info.lead==story::Lead::jason;
-            const bool both=current.info.together;
-            const char* photo=jason?jasonBadge:luciaBadge;
-            const char* label=jason ? (both ? "Jason with Lucia" : "Jason Duval") :
-                (both ? "Lucia with Jason" : "Lucia Caminos");
-            extra+=R"(,"small_image":")";
-            extra+=photo;
-            extra+=R"(","small_text":")";
-            extra+=label;
-            extra+='"';
-        }
         extra+='}';
     }
     auto t=current.trip;
