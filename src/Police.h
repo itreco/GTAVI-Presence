@@ -41,7 +41,7 @@ inline Status read(Players player,Addr me){
 
 inline std::string stars(unsigned n){
     std::string text;
-    if(n<=6)for(unsigned i=0;i<n;++i)text+="\xE2\x98\x86";
+    if(n<=6)for(unsigned i=0;i<n;++i)text+="\xE2\x98\x85";
     return text;
 }
 

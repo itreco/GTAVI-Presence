@@ -1,9 +1,29 @@
 #pragma once
 namespace leisure {
 enum class Action { none, robbery, race, golf, range, pool, gym };
+enum class Business { store, bank, jewellery };
+// Classification is independent of robbery detection. Unknown sites stay generic.
+inline Business business(uint32_t site){
+    switch(site){
+        case 0xE2607C48u: case 0xC3FE9FB2u: case 0x73B950B1u:
+        case 0xA93A55B6u: case 0xB70EFC2Eu: case 0x780C221Cu:
+            return Business::bank;
+        case 0xCF5C8196u: case 0x4B82E29Du: case 0x63881D62u:
+        case 0xF572CAB1u: case 0x541017B0u:
+            return Business::jewellery;
+        default:return Business::store;
+    }
+}
+inline const char* robberyName(Business b){
+    switch(b){
+        case Business::bank:return "Bank Robbery";
+        case Business::jewellery:return "Jewellery Heist";
+        default:return "Store Robbery";
+    }
+}
 inline const char* name(Action a){
     switch(a){
-        case Action::robbery:return "Robbing a Store";
+        case Action::robbery:return "Store Robbery";
         case Action::race:return "Racing";
         case Action::golf:return "Mini Golf | Playing a Round";
         case Action::range:return "Shooting Range | Target Practice";
@@ -74,10 +94,10 @@ struct Tracker {
             // bits vary between visits (15/17, 1D/1F and 3C/3E).
             const bool member=(local.role&0x80004000u)==0x80004000u;
             const unsigned phase=local.role&0x3cu;
-            if(member&&phase==0x14)staged=true;
-            else if(member&&(phase==0x1c||phase==0x3c||phase==0x34)){
+            if(member&&(phase==0x14||phase==0x18))staged=true;
+            else if(member&&(phase==0x1c||phase==0x3c||phase==0x34||phase==0x38)){
                 // 34 appeared late in a reported robbery. Require prior staging.
-                if(staged||(phase!=0x34&&(flags&rob)&&(flags&cashier))){
+                if(staged||(phase!=0x34&&phase!=0x38&&(flags&rob)&&(flags&cashier))){
                     staged=true;
                     return Action::robbery;
                 }

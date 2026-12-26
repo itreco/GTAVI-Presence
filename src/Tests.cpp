@@ -21,37 +21,46 @@ int main(){
     {
         story::Info me{0,story::Lead::jason,false};
         auto solo=render(view(Scene::foot,me));
-        assert(solo.GetNamedString(L"state")==L"On Foot | Playing as Jason");
+        assert(solo.GetNamedString(L"state")==L"Jason \u00B7 On Foot");
         assert(!render(view(Scene::loading,me)).GetNamedObject(L"assets").HasKey(L"small_image"));
-        assert(activity(1,123,view(Scene::playing,me),false).find("Playing as Jason")!=string::npos);
+        assert(activity(1,123,view(Scene::playing,me),false).find("\"state\":\"Jason\"")!=string::npos);
         auto lucia=render(view(Scene::foot,{0,story::Lead::lucia,false}));
         auto chase=render(view(Scene::vehicle,me,trip,{3,true}));
-        assert(chase.GetNamedString(L"state")==L"Sugoi | Ocean Beach");
-        assert(chase.GetNamedString(L"details")==L"Police Pursuit \u2606\u2606\u2606");
+        assert(chase.GetNamedString(L"state")==L"Jason \u00B7 Sugoi \u00B7 Ocean Beach");
+        assert(chase.GetNamedString(L"details")==L"Police Pursuit \u2605\u2605\u2605");
         assert(view(Scene::vehicle,me,trip,{3,true})==view(Scene::vehicle,me,trip,{3,false}));
+        assert(render(view(Scene::vehicle,me,trip,{3,false,true,true,false})).GetNamedString(L"details")==L"Police Pursuit \u2605\u2605\u2605");
         auto pair=render(view(Scene::vehicle,{0,story::Lead::lucia,true},trip,{1,true}));
         assert(render(view(Scene::vehicle,me,trip,{3,false})).GetNamedString(L"state")==chase.GetNamedString(L"state"));
-        assert(pair.GetNamedString(L"details")==L"Police Pursuit with Jason \u2606");
+        assert(pair.GetNamedString(L"details")==L"Police Pursuit with Jason \u2605");
         assert(render(view(Scene::foot,{0,story::Lead::jason,true})).GetNamedString(L"details")==L"Exploring with Lucia");
-        assert(render(view(Scene::foot,{0,story::Lead::jason,true},{},{3})).GetNamedString(L"details")==L"Police Pursuit with Lucia \u2606\u2606\u2606");
+        assert(render(view(Scene::foot,{0,story::Lead::jason,true},{},{3})).GetNamedString(L"details")==L"Police Pursuit with Lucia \u2605\u2605\u2605");
         assert(render(view(Scene::foot,{0,story::Lead::jason,true},{},{},leisure::Action::pool)).GetNamedString(L"details")==L"Bar | Playing Pool");
         auto foot=render(view(Scene::foot,me,{nullptr,trip.area},{1,false}));
-        assert(foot.GetNamedString(L"state")==L"On Foot | Ocean Beach");
-        assert(foot.GetNamedString(L"details")==L"Police Pursuit \u2606");
+        assert(foot.GetNamedString(L"state")==L"Jason \u00B7 On Foot \u00B7 Ocean Beach");
+        assert(foot.GetNamedString(L"details")==L"Police Pursuit \u2605");
         auto mission=render(view(Scene::vehicle,{2,story::Lead::lucia,false},trip,{2,true}));
-        assert(mission.GetNamedString(L"state")==L"Sugoi | Ocean Beach");
-        assert(mission.GetNamedString(L"details")==L"Chapter 1 | Prologue \u2606\u2606");
+        assert(mission.GetNamedString(L"state")==L"Lucia \u00B7 Sugoi \u00B7 Ocean Beach");
+        assert(mission.GetNamedString(L"details")==L"Chapter 1 | Prologue \u2605\u2605");
         for(auto scene:{Scene::loading,Scene::paused})
             assert(view(scene,me,trip,{3,true})==view(scene,me,trip));
         assert(view(Scene::vehicle,me,trip,{0,true})==view(Scene::vehicle,me,trip));
         assert(view(Scene::foot,me,trip,{7,true})==view(Scene::foot,me,trip));
-        puts("PASS: Discord hollow stars, activity priority, pause and clearing");
+        puts("PASS: Discord filled stars, activity priority, pause and clearing");
     }
     assert(driving.GetNamedString(L"details")==L"Cruising with Lucia");
-    assert(driving.GetNamedString(L"state")==L"Sugoi | Ocean Beach");
+    assert(driving.GetNamedString(L"state")==L"Jason \u00B7 Sugoi \u00B7 Ocean Beach");
     {
         using namespace leisure;
         Tracker tracker;
+        for(auto id:{0x973C836Bu,0xF572CAB1u}){
+            Tracker missed;
+            assert(missed.sample(0,{id,0x900EC219},false)==Action::none);
+            assert(missed.sample(0,{id,0x900EC21D},false)==Action::robbery);
+            assert(missed.sample(0,{id,0xB00EC23C},false)==Action::robbery);
+        }
+        assert(render(view(Scene::foot,{},{},{3},Action::robbery,nullptr,0xE2607C48u)).GetNamedString(L"details")==L"Bank Robbery \u2605\u2605\u2605");
+        assert(render(view(Scene::foot,{},{},{2},Action::robbery,nullptr,0x541017B0u)).GetNamedString(L"details")==L"Jewellery Heist \u2605\u2605");
         assert(tracker.sample(ambientGolf,{},false)==Action::none);
         assert(tracker.sample(pool|gym,{},false)==Action::none);
         assert(tracker.sample(race,{},false)==Action::none);
@@ -70,14 +79,14 @@ int main(){
         }
         story::Info storyMission{2,story::Lead::jason,false};
         assert(render(view(Scene::foot,storyMission,{},{},Action::gym)).GetNamedString(L"details")==L"Gym | Working Out");
-        assert(render(view(Scene::foot,storyMission,{},{},Action::robbery)).GetNamedString(L"details")==L"Robbing a Store");
-        assert(render(view(Scene::foot,storyMission,{},{1},Action::robbery)).GetNamedString(L"details")==L"Robbing a Store \u2606");
-        assert(render(view(Scene::paused,storyMission,trip,{1},Action::gym)).GetNamedString(L"state")==L"Ocean Beach | Playing as Jason");
+        assert(render(view(Scene::foot,storyMission,{},{},Action::robbery)).GetNamedString(L"details")==L"Store Robbery");
+        assert(render(view(Scene::foot,storyMission,{},{1},Action::robbery)).GetNamedString(L"details")==L"Store Robbery \u2605");
+        assert(render(view(Scene::paused,storyMission,trip,{1},Action::gym)).GetNamedString(L"state")==L"Jason \u00B7 Ocean Beach");
         auto raceView=view(Scene::vehicle,storyMission,trip,{},Action::race);
         assert(render(raceView).GetNamedString(L"details")==L"Competing in a Street Race");
-        assert(render(raceView).GetNamedString(L"state")==L"Sugoi | Ocean Beach");
+        assert(render(raceView).GetNamedString(L"state")==L"Jason \u00B7 Sugoi \u00B7 Ocean Beach");
         auto rangeView=view(Scene::foot,storyMission,{nullptr,trip.area},{},Action::range);
-        assert(render(rangeView).GetNamedString(L"state")==L"Vice City | Playing as Jason");
+        assert(render(rangeView).GetNamedString(L"state")==L"Jason \u00B7 Vice City");
         for(auto& l:layouts){
             auto action=l.flag==race?Action::race:l.flag==golf?Action::golf:Action::range;
             auto v=view(l.flag==race?Scene::vehicle:Scene::foot,storyMission,{}, {},action,&l);
@@ -85,9 +94,9 @@ int main(){
             auto card=render(v);
             if(l.flag==range){
                 assert(card.GetNamedString(L"details")==winrt::to_hstring(string("Shooting Range | ")+l.label));
-                assert(card.GetNamedString(L"state")==winrt::to_hstring(string(l.place)+" | Playing as Jason"));
+                assert(card.GetNamedString(L"state")==winrt::to_hstring(string("Jason \xC2\xB7 ")+l.place));
             }
-            if(l.flag==golf)assert(card.GetNamedString(L"state")==winrt::to_hstring(string(l.place)+" | Playing as Jason"));
+            if(l.flag==golf)assert(card.GetNamedString(L"state")==winrt::to_hstring(string("Jason \xC2\xB7 ")+l.place));
             if(l.flag==race){
                 std::string_view label=l.label;
                 assert(card.GetNamedString(L"details")==winrt::to_hstring(
@@ -107,12 +116,12 @@ int main(){
                 seen.insert(row.site);
                 auto card=view(Scene::foot,{}, {},{2},result);
                 assert(render(card).GetNamedString(L"details")==winrt::to_hstring(
-                    string("Robbing a Store")+" "+police::stars(2)));
+                    string("Store Robbery")+" "+police::stars(2)));
             }
         }
         assert(seen.size()==5);
         // Independent regression sequences. No known IDs or coordinates are
-        // needed for detection. CF5C8196 is intentionally absent from Stores.h.
+        // needed for detection. Classification is tested separately.
         struct Visit { uint32_t site; std::initializer_list<uint32_t> before, during; };
         const Visit extraVisits[]={
             {0xCF5C8196,{0x00060401,0x00064401,0x800EC411,0x800EC415,0x800EC615},
@@ -138,7 +147,7 @@ int main(){
                         ++missed;continue;
                     }
                     auto live=view(Scene::foot,{0,story::Lead::lucia,false},{nullptr,trip.area},{},action);
-                    assert(render(live).GetNamedString(L"details")==L"Robbing a Store");
+                    assert(render(live).GetNamedString(L"details")==L"Store Robbery");
                 }
             }
             assert(tr.sample(0,{},false)==Action::none);
@@ -176,17 +185,17 @@ int main(){
         printf("PASS: replayed %zu transitions across 5 robbery sites, negative controls and unknown-site fallback\n",std::size(replay));
         auto hold=view(Scene::foot,{0,story::Lead::jason,true},{nullptr,trip.area},{2},Action::robbery);
         auto robberyCard=render(hold);
-        assert(robberyCard.GetNamedString(L"details")==L"Robbing a Store \u2606\u2606");
-        assert(robberyCard.GetNamedString(L"state")==L"Ocean Beach | With Lucia");
+        assert(robberyCard.GetNamedString(L"details")==L"Store Robbery \u2605\u2605");
+        assert(robberyCard.GetNamedString(L"state")==L"Jason \u00B7 Ocean Beach \u00B7 With Lucia");
         hold.info.lead=story::Lead::lucia;hold.stars=0;
-        assert(render(hold).GetNamedString(L"state")==L"Ocean Beach | With Jason");
-        assert(render(view(Scene::vehicle,{},trip,{1},Action::race)).GetNamedString(L"details")==L"Competing in a Street Race \u2606");
-        assert(render(view(Scene::foot,{}, {},{1},Action::range)).GetNamedString(L"details")==L"Shooting Range | Target Practice \u2606");
+        assert(render(hold).GetNamedString(L"state")==L"Lucia \u00B7 Ocean Beach \u00B7 With Jason");
+        assert(render(view(Scene::vehicle,{},trip,{1},Action::race)).GetNamedString(L"details")==L"Competing in a Street Race \u2605");
+        assert(render(view(Scene::foot,{}, {},{1},Action::range)).GetNamedString(L"details")==L"Shooting Range | Target Practice \u2605");
         for(auto e:story::entries)assert(e.chapter>=1&&e.chapter<=5);
         puts("PASS: generic robbery, companion, wanted activities and chapter numbers");
         travel::Model model{0,"Buffalo (2019)",travel::Kind::car};
         auto car=render(view(Scene::vehicle,{},{&model,trip.area}));
-        assert(car.GetNamedString(L"state")==L"Buffalo | Ocean Beach");
+        assert(car.GetNamedString(L"state")==L"Buffalo \u00B7 Ocean Beach");
         assert(car.GetNamedString(L"details")==L"Cruising through Vice City");
         puts("PASS: activities, site progression, ambiguity, priority, year removal and paused area");
     }
@@ -198,10 +207,10 @@ int main(){
             story::Info who{0,lead,false};
             auto flying=render(view(Scene::vehicle,who,{&heli,&city}));
             assert(flying.GetNamedString(L"details")==L"Aviation | Flying over Vice City");
-            assert(flying.GetNamedString(L"state")==winrt::to_hstring(string("Maverick | Playing as ")+player));
+            assert(flying.GetNamedString(L"state")==winrt::to_hstring(string(player)+" \xC2\xB7 Maverick"));
             auto rangeCard=render(view(Scene::foot,who,{nullptr,trip.area},{},leisure::Action::range));
             assert(rangeCard.GetNamedString(L"details")==L"Shooting Range | Target Practice");
-            assert(rangeCard.GetNamedString(L"state")==winrt::to_hstring(string("Vice City | Playing as ")+player));
+            assert(rangeCard.GetNamedString(L"state")==winrt::to_hstring(string(player)+" \xC2\xB7 Vice City"));
         }
         puts("PASS: V2 artwork, player labels, flight and range layouts");
     }
@@ -211,7 +220,7 @@ int main(){
     assert(render(view(Scene::paused,{},trip)).GetNamedString(L"details")==L"Taking a Break");
     auto storyDrive=render(view(Scene::vehicle,{2,story::Lead::lucia,true},trip));
     assert(storyDrive.GetNamedString(L"details")==L"Chapter 1 | Prologue");
-    assert(storyDrive.GetNamedString(L"state")==L"Sugoi | Ocean Beach");
+    assert(storyDrive.GetNamedString(L"state")==L"Lucia \u00B7 Sugoi \u00B7 Ocean Beach");
     puts("PASS: vehicle names, seats, area, invalid location, radio-free layout and mission priority");
     assert(story::read(0)==story::Info{});
     using story::Lead;
@@ -222,18 +231,18 @@ int main(){
     auto mission=view(Scene::vehicle,{chosen,Lead::jason,true});
     auto a=JsonObject::Parse(winrt::to_hstring(activity(10,123,mission))).GetNamedObject(L"args").GetNamedObject(L"activity");
     assert(a.GetNamedString(L"details")==L"Chapter 1 | Gone Fishing");
-    assert(a.GetNamedString(L"state")==L"Playing as Jason");
+    assert(a.GetNamedString(L"state")==L"Jason");
     assert(a.GetNamedObject(L"timestamps").GetNamedNumber(L"start")==123);
     assert(story::state({0,Lead::lucia,true})=="Playing as Lucia  |  With Jason");
     assert(story::state({0,Lead::jason,false})=="Playing as Jason");
     assert(story::state({0,Lead::unknown,true}).empty());
     assert(view(Scene::paused,mission.info).info.mission==0);
     assert(view(Scene::loading,mission.info).info==story::Info{});
-    assert(render(view(Scene::foot,mission.info,{nullptr,trip.area})).GetNamedString(L"state")==L"On Foot | Ocean Beach");
+    assert(render(view(Scene::foot,mission.info,{nullptr,trip.area})).GetNamedString(L"state")==L"Jason \u00B7 On Foot \u00B7 Ocean Beach");
     assert(render(view(Scene::foot,{},{nullptr,trip.area})).GetNamedString(L"details")==L"Exploring Vice City");
     assert(render(view(Scene::foot,{},{nullptr,ambrosia})).GetNamedString(L"details")==L"Exploring Ambrosia");
-    assert(render(view(Scene::vehicle,{0,Lead::jason,true},trip,{3})).GetNamedString(L"details")==L"Police Pursuit with Lucia \u2606\u2606\u2606");
-    assert(render(view(Scene::vehicle,{0,Lead::jason,true},trip,{3},leisure::Action::race)).GetNamedString(L"details")==L"Competing in a Street Race \u2606\u2606\u2606");
+    assert(render(view(Scene::vehicle,{0,Lead::jason,true},trip,{3})).GetNamedString(L"details")==L"Police Pursuit with Lucia \u2605\u2605\u2605");
+    assert(render(view(Scene::vehicle,{0,Lead::jason,true},trip,{3},leisure::Action::race)).GetNamedString(L"details")==L"Competing in a Street Race \u2605\u2605\u2605");
     assert(story::selectMission({1,1,0,2},nodes,2)==0);
     assert(story::selectMission({1,0,1,2},nodes,2)==0);
     nodes[1]=0x286e9662;

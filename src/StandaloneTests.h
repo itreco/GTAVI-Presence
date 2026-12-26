@@ -17,7 +17,21 @@ inline void test(){
     put<WORD>(b,IMAGE_DOS_SIGNATURE);put<DWORD>(b+0x3c,0x100);
     IMAGE_NT_HEADERS64 nt{};nt.Signature=IMAGE_NT_SIGNATURE;
     nt.FileHeader.TimeDateStamp=0x6af783d4;nt.OptionalHeader.SizeOfImage=0xb06d000;
-    put(b+0x100,nt);put(b+0x5f2ef0,0xc04a058bu);
+    nt.FileHeader.Machine=IMAGE_FILE_MACHINE_AMD64;
+    nt.OptionalHeader.Magic=IMAGE_NT_OPTIONAL_HDR64_MAGIC;
+    put(b+0x100,nt);put<uint64_t>(b+0x5f2ef0,0xccc30a5cc04a058bull);
+    put(b+0x61da110,b+0x2426610);
+    assert(!supported(b));
+    put(b+0x61da120,b+0x807b80);
+    assert(supported(b));
+    nt.OptionalHeader.SizeOfImage=0xb545000;
+    put(b+0x100,nt);
+    assert(supported(b));
+    put<BYTE>(b+0x5f2ef6,0);
+    assert(!supported(b));
+    put<BYTE>(b+0x5f2ef6,0xc3);
+    nt.OptionalHeader.SizeOfImage=0xb06d000;
+    put(b+0x100,nt);
     assert(supported(b));
 
 

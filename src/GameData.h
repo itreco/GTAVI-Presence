@@ -25,8 +25,19 @@ inline bool supported(Addr base){
     auto off=word(base+0x3c);
     if(!off||off>4096)return false;
     auto h=field<IMAGE_NT_HEADERS64>(base+off);
-    return h.Signature==IMAGE_NT_SIGNATURE && h.FileHeader.TimeDateStamp==0x6af783d4 &&
-        h.OptionalHeader.SizeOfImage==0xb06d000 && word(base+0x5f2ef0)==0xc04a058b;
+    // Launchers append sections. Check the actual 1.0.2.1 layout instead of
+    // requiring the exact size of the VODKA wrapper.
+    if(h.Signature!=IMAGE_NT_SIGNATURE || h.FileHeader.Machine!=IMAGE_FILE_MACHINE_AMD64 ||
+       h.OptionalHeader.Magic!=IMAGE_NT_OPTIONAL_HDR64_MAGIC ||
+       h.FileHeader.TimeDateStamp!=0x6af783d4 || h.OptionalHeader.SizeOfImage<0xabce1f0)return false;
+    constexpr BYTE timer[]={0x8b,0x05,0x4a,0xc0,0x5c,0x0a,0xc3};
+    BYTE code[sizeof timer]{};
+    if(!copy(base+0x5f2ef0,code,sizeof code)||memcmp(code,timer,sizeof code))return false;
+    // Both manager entries must resolve against the same image, including
+    // offline inspection of an unrelocated image.
+    auto origin=ptr(base+0x61da110)-0x2426610;
+    return (origin==base || origin==h.OptionalHeader.ImageBase) &&
+        ptr(base+0x61da120)==origin+0x807b80;
 }
 struct PackedPosition {float x,y,z;int16_t cellX,cellY;};
 inline float separation(PackedPosition a,PackedPosition b){

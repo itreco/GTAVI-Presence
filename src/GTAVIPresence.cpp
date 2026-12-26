@@ -1,7 +1,8 @@
-// GTAVI Presence - game-scoped Discord IPC client for VODKA
+// GTAVI Presence - game-scoped Discord IPC client
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include <psapi.h>
 #include <winrt/Windows.Data.Json.h>
 #include <string>
 #include <algorithm>
@@ -18,10 +19,31 @@ namespace presence {
 using namespace winrt::Windows::Data::Json;
 using std::string;
 
-constexpr wchar_t image[] = L"larp-image-b99f876b74d4a77f.dll"; // GTA VI 1.0.2.1
 struct Close { void operator()(HANDLE h) const {CloseHandle(h);} };
 using Handle = std::unique_ptr<void,Close>;
-bool inGame() {return GetModuleHandleW(image)!=nullptr;}
+// Called on the IPC worker only. LMB runs the game as its main executable.
+// Other launchers load a separate game module, sometimes after this ASI.
+uintptr_t gameBase(){
+    static thread_local uintptr_t cached{};
+    if(story::supported(cached))return cached;
+    cached=0;
+    auto mainImage=reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+    if(story::supported(mainImage))return cached=mainImage;
+    std::vector<HMODULE> modules(256);
+    DWORD needed{};
+    for(;;){
+        auto bytes=static_cast<DWORD>(modules.size()*sizeof(HMODULE));
+        if(!K32EnumProcessModules(GetCurrentProcess(),modules.data(),bytes,&needed))return 0;
+        if(needed<=bytes)break;
+        modules.resize(needed/sizeof(HMODULE)+32);
+    }
+    for(size_t i=0;i<needed/sizeof(HMODULE);++i){
+        auto base=reinterpret_cast<uintptr_t>(modules[i]);
+        if(story::supported(base))return cached=base;
+    }
+    return 0;
+}
+bool inGame(){return gameBase()!=0;}
 // Public Discord application ID shared by all installations. No user credentials.
 constexpr char appId[] = "1584087503290241176";
 void report(const char* msg) {
@@ -48,7 +70,7 @@ bool readAll(HANDLE h,void* data,DWORD len) {
     return true;
 }
 enum class Scene { loading, paused, foot, vehicle, playing };
-constexpr auto logo="https://raw.githubusercontent.com/itreco/GTAVI-Presence/main/art/maxresdefault.png";
+constexpr auto logo = "https://cdn.discordapp.com/app-icons/1445160676522856458/251322eb2a778edc62ecce8d791e3701.png?size=512";
 const char* description(Scene s) {
     switch(s){
         case Scene::loading:return "Loading into Leonida";
@@ -80,7 +102,7 @@ struct Observer {
         return Scene::vehicle;
     }
     Scene operator()(){
-        const auto base=reinterpret_cast<uintptr_t>(GetModuleHandleW(image));
+        const auto base=gameBase();
         if(!base)return Scene::playing;
         uintptr_t manager{},table{},vehicle{};
         DWORD clock{},wheel{};
@@ -105,9 +127,10 @@ struct View {
     unsigned stars{};
     leisure::Action action{};
     const leisure::Layout* layout{};
+    leisure::Business business{};
     bool operator==(const View&) const=default;
 };
-View view(Scene scene,story::Info info,travel::Trip trip={},police::Status law={},leisure::Action action={},const leisure::Layout* layout=nullptr){
+View view(Scene scene,story::Info info,travel::Trip trip={},police::Status law={},leisure::Action action={},const leisure::Layout* layout=nullptr,uint32_t siteId=0){
     if(scene==Scene::loading)info={};
     if(scene==Scene::loading)trip={};
     if(scene==Scene::paused){info.mission=0;trip={nullptr,trip.area};}
@@ -120,8 +143,8 @@ View view(Scene scene,story::Info info,travel::Trip trip={},police::Status law={
                  (action==leisure::Action::golf&&layout->flag==leisure::golf)||
                  (action==leisure::Action::race&&layout->flag==leisure::race)))layout=nullptr;
     if(scene==Scene::loading||scene==Scene::paused||!law.stars||law.stars>6)law={};
-    // Only the star count affects Discord. Pursuit transitions stay local.
-    return {scene,info,trip,law.stars,action,layout};
+    // Preserve the original wanted-level-only presentation.
+    return {scene,info,trip,law.stars,action,layout,action==leisure::Action::robbery?leisure::business(siteId):leisure::Business::store};
 }
 string activity(DWORD pid,long long start,View current,bool artwork=true,unsigned seq=0) {
     string extra;
@@ -150,7 +173,7 @@ string activity(DWORD pid,long long start,View current,bool artwork=true,unsigne
     if(current.scene==Scene::foot)details=string("Exploring ")+locality;
     if(current.scene==Scene::vehicle)details=string("Cruising through ")+locality;
     if(current.action==Action::robbery){
-        details=leisure::name(current.action);
+        details=leisure::robberyName(current.business);
         state=t.area?t.area->name:"";
         if(current.info.together&&current.info.lead!=story::Lead::unknown){
             if(!state.empty())state+=" | ";
@@ -202,13 +225,16 @@ string activity(DWORD pid,long long start,View current,bool artwork=true,unsigne
         const auto split=state.find(" | ");
         if(split!=string::npos)state.resize(split);
     }
-    // Discord clients have different widths. Keep existing context on long
-    // lines and use the badge tooltip when there is no room for the lead.
-    if(current.info.lead!=story::Lead::unknown&&current.scene!=Scene::loading&&
-       !(current.action==Action::robbery&&current.info.together)){
-        const char* player=current.info.lead==story::Lead::jason?"Playing as Jason":"Playing as Lucia";
-        string candidate=state.empty()?string(player):state+" | "+player;
-        if(candidate.size()<=31)state=candidate;
+    // Keep the active character first whenever identification is available.
+    if(current.info.lead!=story::Lead::unknown&&current.scene!=Scene::loading){
+        const char* player=current.info.lead==story::Lead::jason?"Jason":"Lucia";
+        state=state.empty()?string(player):string(player)+" | "+state;
+    }
+    // Use UTF-8 middle dots on the second line only.
+    size_t pos=0;
+    while((pos=state.find(" | ",pos))!=string::npos){
+        state.replace(pos,3," \xC2\xB7 ");
+        pos+=4;
     }
     if(!state.empty())extra+=",\"state\":\""+state+"\"";
     return R"({"cmd":"SET_ACTIVITY","args":{"pid":)"+std::to_string(pid)
@@ -238,24 +264,27 @@ Result session(HANDLE h,long long start,Running running,Status status,Source sou
         auto now=GetTickCount64();
         if(!accepted && now>=deadline)return Result::disconnected;
         if(now>=nextSample){
-            nextSample=now+750;
-            auto base=reinterpret_cast<uintptr_t>(GetModuleHandleW(image));
+            // Capture short robbery stages more frequently; IPC rate stays unchanged.
+            nextSample=now+250;
+            auto base=gameBase();
             auto scene=source();
             auto info=story::read(base);
             const leisure::Layout* layout=nullptr;
             police::Status law{};
             leisure::Action action{};
+            uint32_t siteId=0;
             if(scene!=Scene::loading&&scene!=Scene::paused&&info.lead!=story::Lead::unknown){
                 story::Players player{base};
                 auto me=story::ptr(base+0xab56e38);
                 law=police::read(player,me);
                 const auto site=police::site(player,me);
+                siteId=site.id;
                 const auto sample=leisure::inspect(base);
                 const auto flags=sample.flags;
                 layout=sample.layout;
                 action=tracker.sample(flags,site,scene==Scene::vehicle);
             }else if(scene!=Scene::paused){tracker={};}
-            auto s=view(scene,info,travel::read(base,scene==Scene::vehicle),law,action,layout);
+            auto s=view(scene,info,travel::read(base,scene==Scene::vehicle),law,action,layout,siteId);
             if(s!=pending){pending=s;changed=now;}
             if(accepted&&pending!=sent&&now-changed>=1500&&now-lastSent>=5000)
                 if(!publish())return Result::disconnected;

@@ -4,11 +4,11 @@
 
 **Discord Rich Presence for Grand Theft Auto VI**
 
-[**Download V2**](https://github.com/itreco/GTAVI-Presence/releases/latest/download/GTAVIPresenceNI.asi) · [Release notes](https://github.com/itreco/GTAVI-Presence/releases/latest)
+[**Download 2.5**](https://github.com/itreco/GTAVI-Presence/releases/latest/download/GTAVIPresence.asi) · [Release notes](https://github.com/itreco/GTAVI-Presence/releases/latest)
 
 </div>
 
-Show what you’re doing in Grand Theft Auto VI on Discord. V2 shows your activity, location and wanted stars. The previews show the version without character portraits.
+Share your activity, location and wanted level on Discord while playing Grand Theft Auto VI. Version 2.5 detects the game automatically on VODKA and LarpMoreBetter.
 
 ![Example Discord cards for Jason at the shooting range and Lucia flying over Vice City](preview/v2.png)
 
@@ -16,26 +16,19 @@ Show what you’re doing in Grand Theft Auto VI on Discord. V2 shows your activi
 
 ### Install
 
-1. Close the game. Remove `RecoPresence.asi` if you still have it.
-2. Choose **one** file. Use **GTAVIPresenceNI.asi** for the look shown above or **GTAVIPresence.asi** for character portraits. Keep only one version in the `mods` folder beside `vodka.exe`.
+1. Close the game and remove any older Presence plugin from your launcher's `mods` folder.
+2. Put `GTAVIPresence.asi` in that folder.
 3. Open Discord desktop and launch the game with native mods enabled.
 
-Windows x64 · VODKA · GTA VI build 1.0.2.1<br>
+Windows x64 · GTA VI build 1.0.2.1 · VODKA and LarpMoreBetter<br>
 No ViceHook, VISE, Kerosene or configuration file required.
 
 ### Activity examples
 
 | Activity | Second line |
 | :--- | :--- |
-| Shooting Range \| Target Practice | Vice City \| Playing as Jason |
-| Aviation \| Flying over Vice City | Maverick \| Playing as Lucia |
-| Gym \| Working Out | Tequesta \| Playing as Jason |
-| Bar \| Playing Pool | Salton \| Playing as Lucia |
-| Mini Golf \| Playing a Round | Gatorland \| Playing as Jason |
-| Competing in a Street Race | Sugoi \| Balsero |
-| Boating \| Cruising the Coast | Dinghy \| Ocean Beach |
-| Police Pursuit with Lucia ☆☆☆ | Sugoi \| Ocean Beach |
-| Robbing a Store ☆☆ | Tequesta \| With Jason |
+| Shooting Range \| Target Practice | Jason · Vice City |
+| Police Pursuit ★ | Jason · On Foot · Ocean Beach |
 
 <details>
 <summary>Visibility and accuracy</summary>
