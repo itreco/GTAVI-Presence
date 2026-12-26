@@ -23,6 +23,14 @@ Share your activity, location and wanted level on Discord while playing Grand Th
 Windows x64 · GTA VI build 1.0.2.1 · VODKA and LarpMoreBetter<br>
 No ViceHook, VISE, Kerosene or configuration file required.
 
+### Automatic updates
+
+Already on the original 2.5? Download the updated `GTAVIPresence.asi` once. You only need the ASI. The `.sig` file is for the updater.
+
+On launch, Presence checks GitHub for newer stable releases. It verifies the signature, installs after you exit and keeps the previous version as `GTAVIPresence.asi.bak`. The temporary helper is removed on your next launch.
+
+To disable checks, place an empty `GTAVIPresence.no-update` file beside the plugin.
+
 ### Activity examples
 
 | Activity | Second line |

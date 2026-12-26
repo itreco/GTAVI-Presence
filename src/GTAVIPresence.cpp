@@ -9,6 +9,7 @@
 #include <ctime>
 #include <cstdio>
 #include <memory>
+#include "Updater.h"
 #include "Story.h"
 #include "Travel.h"
 #include "Police.h"
@@ -331,6 +332,8 @@ DWORD WINAPI run(void* module) noexcept {
             reinterpret_cast<LPCWSTR>(module),&pinned)) return 1;
         report("Waiting for the supported GTA VI game module.");
         while(!inGame())Sleep(500);
+        // A slow network must never delay Discord.
+        if(auto job=CreateThread(nullptr,0,updates::check,pinned,0,nullptr))CloseHandle(job);
         auto start=std::time(nullptr);
         winrt::init_apartment();
         while(inGame()){
@@ -368,5 +371,6 @@ BOOL WINAPI DllMain(HINSTANCE dll,DWORD reason,void*) {
     return TRUE;
 }
 #endif
+
 
 

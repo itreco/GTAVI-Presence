@@ -27,3 +27,4 @@ END
 101 RCDATA "../VICEHOOK-LICENSE.txt"
 
 102 RCDATA "../DATA-CREDITS.txt"
+103 RCDATA "../build/ApplyUpdate.exe"
