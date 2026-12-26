@@ -1,7 +1,7 @@
 #include <winver.h>
 1 VERSIONINFO
-FILEVERSION 2,5,0,0
-PRODUCTVERSION 2,5,0,0
+FILEVERSION 3,0,1,0
+PRODUCTVERSION 3,0,1,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_DLL
 BEGIN
@@ -11,11 +11,11 @@ BEGIN
   BEGIN
    VALUE "CompanyName", "Reco"
    VALUE "FileDescription", "Discord Rich Presence for Grand Theft Auto VI"
-   VALUE "FileVersion", "2.5.0"
+   VALUE "FileVersion", "3.0.1"
    VALUE "InternalName", "GTAVIPresence"
    VALUE "OriginalFilename", "GTAVIPresence.asi"
    VALUE "ProductName", "GTAVI Presence"
-   VALUE "ProductVersion", "2.5.0"
+   VALUE "ProductVersion", "3.0.1"
   END
  END
  BLOCK "VarFileInfo"
@@ -28,3 +28,6 @@ END
 
 102 RCDATA "../DATA-CREDITS.txt"
 103 RCDATA "../build/ApplyUpdate.exe"
+
+104 RCDATA "Sunset.png"
+105 RCDATA "Discord.png"

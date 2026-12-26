@@ -29,7 +29,7 @@ int wmain(int argc,wchar_t** argv){
         if(mode==L"offline")throw std::runtime_error("offline");
         if(calls==1){
             assert(host==L"api.github.com");
-            std::string tag=mode==L"older"?"v2.4.0":mode==L"same"?"v2.5.0":mode==L"wrong"?"v2.8.0":"v2.6.0";
+            std::string tag=mode==L"older"?"v2.4.0":mode==L"same"?"v3.0.0":mode==L"wrong"?"v3.1.0":"v3.0.1";
             auto json="{\"draft\":false,\"prerelease\":false,\"tag_name\":\""+tag+"\"}";
             return Bytes(json.begin(),json.end());
         }
@@ -40,7 +40,16 @@ int wmain(int argc,wchar_t** argv){
         return file;
     };
     bool failed=false;
-    try{runCheck(m,dir,get);}catch(...){failed=true;}
+    try{
+        runCheck(m,dir,get);
+        if(state==State::available){
+            assert(calls==1&&!fs::exists(dir/helper)&&!fs::exists(dir/staged));
+            if(mode==L"decline")return 0;
+            state=State::downloading; // simulate a click on Download update
+            download(m,dir,get);
+        }
+        assert(mode!=L"decline");
+    }catch(...){failed=true;}
     if(mode==L"valid"||mode==L"tamper"||mode==L"cancel"){
         assert(!failed&&fs::exists(dir/helper)&&fs::exists(dir/staged));
         Sleep(1200);

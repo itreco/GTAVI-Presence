@@ -4,11 +4,14 @@
 #include <windows.h>
 #include <psapi.h>
 #include <winrt/Windows.Data.Json.h>
+#include <winrt/Windows.Foundation.Collections.h>
 #include <string>
 #include <algorithm>
 #include <ctime>
 #include <cstdio>
 #include <memory>
+#include <mutex>
+#include <fstream>
 #include "Updater.h"
 #include "Story.h"
 #include "Travel.h"
@@ -71,7 +74,7 @@ bool readAll(HANDLE h,void* data,DWORD len) {
     return true;
 }
 enum class Scene { loading, paused, foot, vehicle, playing };
-constexpr auto logo = "https://cdn.discordapp.com/app-icons/1445160676522856458/251322eb2a778edc62ecce8d791e3701.png?size=512";
+constexpr auto logo="https://www.rockstargames.com/VI/_next/static/media/logo_vi.13u0vs8.9roug.png";
 const char* description(Scene s) {
     switch(s){
         case Scene::loading:return "Loading into Leonida";
@@ -147,13 +150,7 @@ View view(Scene scene,story::Info info,travel::Trip trip={},police::Status law={
     // Preserve the original wanted-level-only presentation.
     return {scene,info,trip,law.stars,action,layout,action==leisure::Action::robbery?leisure::business(siteId):leisure::Business::store};
 }
-string activity(DWORD pid,long long start,View current,bool artwork=true,unsigned seq=0) {
-    string extra;
-    if(artwork){
-        extra=string(R"(,"assets":{"large_image":")")+logo+
-            R"(","large_text":"Grand Theft Auto VI")";
-        extra+='}';
-    }
+std::pair<string,string> builtin(View current){
     auto t=current.trip;
     string state=t.area?t.area->name:"";
     if(t.vehicle){
@@ -237,12 +234,12 @@ string activity(DWORD pid,long long start,View current,bool artwork=true,unsigne
         state.replace(pos,3," \xC2\xB7 ");
         pos+=4;
     }
-    if(!state.empty())extra+=",\"state\":\""+state+"\"";
-    return R"({"cmd":"SET_ACTIVITY","args":{"pid":)"+std::to_string(pid)
-        +R"(,"activity":{"type":0,"name":"Grand Theft Auto VI","details":")"
-        +details+"\""+extra+R"(,"timestamps":{"start":)"
-        +std::to_string(start)+R"(}}},"nonce":"gtavi-)"+std::to_string(seq)+R"("})";
+    return {details,state};
 }
+#include "Cards.h"
+}
+#include "Panel.h"
+namespace presence {
 enum class Result { disconnected, rejected, closed };
 template<class Running, class Status,class Source=Observer>
 Result session(HANDLE h,long long start,Running running,Status status,Source source={}) {
@@ -252,11 +249,12 @@ Result session(HANDLE h,long long start,Running running,Status status,Source sou
     bool artwork=true;
     unsigned seq=0;
     View sent{},pending{};
+    unsigned lastRevision=0;
     leisure::Tracker tracker;
     ULONGLONG nextSample=0,changed=0,lastSent=0;
     auto deadline=GetTickCount64()+15000;
     auto publish=[&]{
-        sent=pending;lastSent=GetTickCount64();
+        lastRevision=cards::revision.load();sent=pending;lastSent=GetTickCount64();
         deadline=lastSent+15000;
         accepted=false;
         return send(h,1,activity(GetCurrentProcessId(),start,sent,artwork,++seq));
@@ -286,8 +284,14 @@ Result session(HANDLE h,long long start,Running running,Status status,Source sou
                 action=tracker.sample(flags,site,scene==Scene::vehicle);
             }else if(scene!=Scene::paused){tracker={};}
             auto s=view(scene,info,travel::read(base,scene==Scene::vehicle),law,action,layout,siteId);
-            if(s!=pending){pending=s;changed=now;}
-            if(accepted&&pending!=sent&&now-changed>=1500&&now-lastSent>=5000)
+            cards::setLive(s);
+            // Repeated changes to the vehicle or wanted level must not keep
+            // restarting the debounce timer for the same activity.
+            if(s!=pending){
+                if(cards::category(s)!=cards::category(pending)||s.info.mission!=pending.info.mission||pending==sent)changed=now;
+                pending=s;
+            }
+            if(accepted&&now-lastSent>=5000&&((pending!=sent&&now-changed>=1500)||lastRevision!=cards::revision.load()))
                 if(!publish())return Result::disconnected;
         }
         DWORD bytes{};
@@ -332,10 +336,12 @@ DWORD WINAPI run(void* module) noexcept {
             reinterpret_cast<LPCWSTR>(module),&pinned)) return 1;
         report("Waiting for the supported GTA VI game module.");
         while(!inGame())Sleep(500);
-        // A slow network must never delay Discord.
-        if(auto job=CreateThread(nullptr,0,updates::check,pinned,0,nullptr))CloseHandle(job);
-        auto start=std::time(nullptr);
         winrt::init_apartment();
+        cards::load();
+        if(auto thread=CreateThread(nullptr,0,panel::run,pinned,0,nullptr))CloseHandle(thread);
+        // A slow network must never delay Discord.
+        if(cards::snapshot().updatesOn)updates::start(pinned);
+        auto start=std::time(nullptr);cards::sessionStart=start;
         while(inGame()){
             bool found=false;
             for(int i=0;i<10&&inGame();++i){
@@ -345,8 +351,9 @@ DWORD WINAPI run(void* module) noexcept {
                 if(raw==INVALID_HANDLE_VALUE)continue;
                 Handle pipe(raw);found=true;
                 report("Contacting Discord desktop.");
-                auto result=session(raw,start,inGame,[&](bool art){report(art?
+                auto result=session(raw,start,inGame,[&](bool art){cards::connected=true;report(art?
                     "Activity accepted by Discord (dynamic, artwork requested).":"Activity accepted by Discord (text fallback).");});
+                cards::connected=false;
                 if(result==Result::closed)break;
                 if(result==Result::rejected)report("Discord rejected the activity.");
                 else report("Disconnected. Retrying.");
@@ -371,6 +378,7 @@ BOOL WINAPI DllMain(HINSTANCE dll,DWORD reason,void*) {
     return TRUE;
 }
 #endif
+
 
 
 

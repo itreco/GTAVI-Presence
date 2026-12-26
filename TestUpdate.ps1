@@ -1,11 +1,13 @@
 param([Parameter(Mandatory)][string]$Old, [Parameter(Mandatory)][string]$Candidate)
 $ErrorActionPreference='Stop'
 $oldPath=(Resolve-Path $Old).Path
-if ((Get-Item $oldPath).VersionInfo.FileVersion -ne '2.5.0'){throw 'Expected 2.5.0 fixture'}
+if ((Get-Item $oldPath).VersionInfo.FileVersion -ne '3.0.0'){throw 'Expected 3.0.0 fixture'}
 $root=(New-Item -ItemType Directory -Path ("build/test-"+[guid]::NewGuid())).FullName
 Copy-Item src/UpdateCommon.h,src/ReleaseKey.h,src/ApplyUpdate.cpp,src/Updater.h,src/UpdateTests.cpp $root
 Copy-Item -LiteralPath $Candidate -Destination "$root/GTAVIPresence.asi"
 Copy-Item -LiteralPath "$Candidate.sig" -Destination "$root/GTAVIPresence.asi.sig"
+$header="$root/UpdateCommon.h"
+Set-Content $header ((Get-Content $header -Raw).Replace('current{3,0,1}','current{3,0,0}'))
 Push-Location $root
 try {
  '103 RCDATA "ApplyUpdate.exe"' | Set-Content Test.rc
@@ -21,7 +23,7 @@ cl /nologo /std:c++20 /EHsc /MT UpdateTests.cpp Test.res windowsapp.lib
 } finally {Pop-Location}
 $env:LOCALAPPDATA=$root
 $log="$root/GTAVIPresence/update.log"
-foreach($mode in 'offline','missing','corrupt','disabled','older','same','wrong','tamper','cancel','valid'){
+foreach($mode in 'decline','offline','missing','corrupt','disabled','older','same','wrong','tamper','cancel','valid'){
  $dir=(New-Item -Type Directory "$root/$mode").FullName
  $file="$dir/GTAVIPresence.asi"
  Copy-Item $oldPath $file

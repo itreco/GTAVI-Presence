@@ -4,15 +4,25 @@
 
 **Discord Rich Presence for Grand Theft Auto VI**
 
-[**Download 2.5**](https://github.com/itreco/GTAVI-Presence/releases/latest/download/GTAVIPresence.asi) · [Release notes](https://github.com/itreco/GTAVI-Presence/releases/latest)
+[**Download 3.0.1**](https://github.com/itreco/GTAVI-Presence/releases/latest/download/GTAVIPresence.asi) · [Release notes](https://github.com/itreco/GTAVI-Presence/releases/latest)
 
 </div>
 
-Share your activity, location and wanted level on Discord while playing Grand Theft Auto VI. Version 2.5 detects the game automatically on VODKA and LarpMoreBetter.
+Share your activity, location and wanted level on Discord while playing Grand Theft Auto VI. Version 3.0.1 detects the game automatically on VODKA and LarpMoreBetter.
 
 ![Example Discord cards for Jason at the shooting range and Lucia flying over Vice City](preview/v2.png)
 
 ![Store robbery and police pursuit with wanted stars](preview/robbery-pursuit.png)
+
+### In-game editor
+
+Press **F12** or **Ctrl + P**. To change the shortcut, click **Settings → Open menu**, press your preferred key or combination and select **Apply changes**. Ctrl + P remains available.
+
+![Activity editor](preview/editor.png)
+
+Customise each activity, drag fields between lines and preview the result. Use **Shared**, **Jason** or **Lucia** for separate designs. **Show on Discord** controls the selected activity. Turning it off shows a generic status.
+
+Choose an accent colour, paste a public HTTPS artwork URL or share designs through JSON presets. Exported presets include the active custom image URL. Use a link you are happy to share.
 
 ### Install
 
@@ -54,3 +64,4 @@ Run `src\build.cmd` with Visual Studio 2026 C++ Build Tools and the Windows SDK 
 **Created by Reco** · More updates coming soon
 
 <sub>Unofficial fan project. Grand Theft Auto VI and its artwork belong to Rockstar Games.</sub>
+

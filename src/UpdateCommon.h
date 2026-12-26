@@ -17,7 +17,7 @@ namespace fs=std::filesystem;
 using Bytes=std::vector<unsigned char>;
 using Hash=std::array<unsigned char,32>;
 using Version=std::array<unsigned,3>;
-constexpr Version current{2,5,0};
+constexpr Version current{3,0,1};
 constexpr DWORD limit=8*1024*1024;
 constexpr wchar_t target[]=L"GTAVIPresence.asi";
 constexpr wchar_t disabled[]=L"GTAVIPresence.no-update";

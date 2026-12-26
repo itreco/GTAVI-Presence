@@ -1,5 +1,6 @@
 #pragma once
 #include "UpdateCommon.h"
+#include <atomic>
 #include <winhttp.h>
 #include <winrt/Windows.Data.Json.h>
 #pragma comment(lib,"winhttp.lib")
@@ -8,7 +9,7 @@ namespace updates {
 struct NetClose {void operator()(HINTERNET h)const{WinHttpCloseHandle(h);}};
 using Net=std::unique_ptr<void,NetClose>;
 inline Bytes fetch(const wchar_t* host,const std::wstring& path,DWORD cap){
-    Net session(WinHttpOpen(L"GTAVI-Presence/2.5",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,nullptr,nullptr,0));
+    Net session(WinHttpOpen(L"GTAVI-Presence/3.0.1",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,nullptr,nullptr,0));
     require(session&&WinHttpSetTimeouts(session.get(),4000,4000,5000,8000));
     Net connection(WinHttpConnect(session.get(),host,INTERNET_DEFAULT_HTTPS_PORT,0));
     require(bool(connection));
@@ -93,33 +94,63 @@ inline void cleanup(HMODULE module,const fs::path& dir){
     }
     if(ours&&DeleteFileW(exe.c_str()))DeleteFileW((dir/staged).c_str());
 }
+
+enum class State {idle,checking,currentBuild,available,downloading,ready,offline,failed,disabledByFile};
+inline std::atomic<State> state{State::idle};
+// Written only before publishing "available". Once offered, the tag stays
+// immutable until the process exits, including across retries.
+inline std::wstring offeredTag;
 template<class Download>
 void runCheck(HMODULE module,const fs::path& dir,Download get){
     cleanup(module,dir);
-    if(fs::exists(dir/disabled)){status(L"Update checks disabled.");return;}
+    if(fs::exists(dir/disabled)){state=State::disabledByFile;status(L"Update checks disabled.");return;}
     auto data=get(L"api.github.com",L"/repos/itreco/GTAVI-Presence/releases/latest",1024*1024);
     auto json=winrt::Windows::Data::Json::JsonObject::Parse(winrt::to_hstring(std::string(data.begin(),data.end())));
     require(!json.GetNamedBoolean(L"draft")&&!json.GetNamedBoolean(L"prerelease"));
     std::wstring tag(json.GetNamedString(L"tag_name"));
+    if(parseTag(tag)<=current){state=State::currentBuild;status(L"No newer stable release available.");return;}
+    offeredTag=tag;
+    state=State::available;
+    status(L"New version available. Waiting for menu approval.");
+}
+template<class Download>
+void download(HMODULE module,const fs::path& dir,Download get){
+    require(state.load()==State::downloading&&!fs::exists(dir/disabled));
+    auto tag=offeredTag;
     auto offered=parseTag(tag);
-    if(offered<=current){status(L"No newer stable release available.");return;}
-    // Never execute a URL from release notes. Only fetch the two expected files.
+    require(offered>current);
     auto base=L"/itreco/GTAVI-Presence/releases/download/"+tag+L"/GTAVIPresence.asi";
     auto sig=get(L"github.com",base+L".sig",64);
     require(sig.size()==64);
     auto file=get(L"github.com",base,limit);
     schedule(module,dir,offered,file,sig);
+    state=State::ready;
 }
 inline DWORD WINAPI check(void* arg) noexcept{
     try{
-        auto module=static_cast<HMODULE>(arg);
-        auto path=location(module);
-        if(_wcsicmp(path.filename().c_str(),target)!=0)return 0;
+        auto m=static_cast<HMODULE>(arg);
+        auto path=location(m);
+        require(!_wcsicmp(path.filename().c_str(),target));
         winrt::init_apartment();
-        try{runCheck(module,path.parent_path(),fetch);}
-        catch(...){status(L"Update unavailable or verification failed. Keeping current version.");}
+        try{runCheck(m,path.parent_path(),fetch);}
+        catch(...){state=State::offline;status(L"Update check unavailable.");}
         winrt::uninit_apartment();
-    }catch(...){}
+    }catch(...){state=State::offline;}
     return 0;
+}
+inline DWORD WINAPI install(void* arg) noexcept{
+    try{
+        auto m=static_cast<HMODULE>(arg);
+        download(m,location(m).parent_path(),fetch);
+    }catch(...){state=State::failed;status(L"Download or verification failed. Current plugin unchanged.");}
+    return 0;
+}
+inline void start(HMODULE m,bool approved=false){
+    auto prior=state.load();
+    if(approved?(prior!=State::available&&prior!=State::failed):
+                (prior!=State::idle&&prior!=State::offline&&prior!=State::currentBuild))return;
+    if(!state.compare_exchange_strong(prior,approved?State::downloading:State::checking))return;
+    if(auto t=CreateThread(nullptr,0,approved?install:check,m,0,nullptr))CloseHandle(t);
+    else state=prior;
 }
 }
